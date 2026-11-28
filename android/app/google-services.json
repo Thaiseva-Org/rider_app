@@ -1,0 +1,195 @@
+{
+  "project_info": {
+    "project_number": "46959975552",
+    "firebase_url": "https://gothai-ffea1-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "gothai-ffea1",
+    "storage_bucket": "gothai-ffea1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:46959975552:android:5df084209b3a3eabdc9a65",
+        "android_client_info": {
+          "package_name": "com.app.thaiseva"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "46959975552-09qbd7b6oesko74urpflue9ph469r7d9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.app.thaiseva",
+            "certificate_hash": "2ab17daeb600f1cd33104f9e896d6e48865293ac"
+          }
+        },
+        {
+          "client_id": "46959975552-436pv3f9a31hqsap6r5h9feh7iu34g0a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.app.thaiseva",
+            "certificate_hash": "3a856d344e6219e345751a54cf33a68fa637d6e6"
+          }
+        },
+        {
+          "client_id": "46959975552-fnnascasi5v14t0j7kh1ccst1ppvngh1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.app.thaiseva",
+            "certificate_hash": "94eb61fcf3b54289bcb86500112f3c53408feaa7"
+          }
+        },
+        {
+          "client_id": "46959975552-1k94444bj208ihmkkvl4as2vssf9bcfc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCvRdBxctqIp_vBIM8Q-v3EwIKXe_M6OUA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "46959975552-1k94444bj208ihmkkvl4as2vssf9bcfc.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "46959975552-g0f8p6evmfc9n333ecemnekhebm6vh3b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.thaiseva.ios"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:46959975552:android:137e95378bec1942dc9a65",
+        "android_client_info": {
+          "package_name": "com.thai.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "46959975552-1k94444bj208ihmkkvl4as2vssf9bcfc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCvRdBxctqIp_vBIM8Q-v3EwIKXe_M6OUA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "46959975552-1k94444bj208ihmkkvl4as2vssf9bcfc.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "46959975552-g0f8p6evmfc9n333ecemnekhebm6vh3b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.thaiseva.ios"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:46959975552:android:ca885237ab5a06d4dc9a65",
+        "android_client_info": {
+          "package_name": "com.thaiseva.partners"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "46959975552-rhun7ngjcjti2nfnjspr580fcca2v0na.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thaiseva.partners",
+            "certificate_hash": "94eb61fcf3b54289bcb86500112f3c53408feaa7"
+          }
+        },
+        {
+          "client_id": "46959975552-1k94444bj208ihmkkvl4as2vssf9bcfc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCvRdBxctqIp_vBIM8Q-v3EwIKXe_M6OUA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "46959975552-1k94444bj208ihmkkvl4as2vssf9bcfc.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "46959975552-g0f8p6evmfc9n333ecemnekhebm6vh3b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.thaiseva.ios"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:46959975552:android:10515db81d04db61dc9a65",
+        "android_client_info": {
+          "package_name": "com.thaiseva.rider"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "46959975552-70ohr1k08hog18qiik7aghqrjvuvrlri.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thaiseva.rider",
+            "certificate_hash": "94eb61fcf3b54289bcb86500112f3c53408feaa7"
+          }
+        },
+        {
+          "client_id": "46959975552-1k94444bj208ihmkkvl4as2vssf9bcfc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCvRdBxctqIp_vBIM8Q-v3EwIKXe_M6OUA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "46959975552-1k94444bj208ihmkkvl4as2vssf9bcfc.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "46959975552-g0f8p6evmfc9n333ecemnekhebm6vh3b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.thaiseva.ios"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
