@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/maps/job_route_map.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/launchers.dart';
@@ -178,6 +179,18 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
             children: [
               _Header(trip: trip),
               const SizedBox(height: 14),
+              if (trip.isActive) ...[
+                JobRouteMap(
+                  pickup: latLngFrom(trip.pickupRaw),
+                  drop: latLngFrom(trip.destinationRaw),
+                  phase: trip.stage == TripStage.tripStarted
+                      ? RoutePhase.toDrop
+                      : RoutePhase.toPickup,
+                  pickupTitle: 'Pickup',
+                  dropTitle: 'Drop-off',
+                ),
+                const SizedBox(height: 14),
+              ],
               if (actions.error != null) ...[
                 MessageBanner(actions.error!),
                 const SizedBox(height: 14),

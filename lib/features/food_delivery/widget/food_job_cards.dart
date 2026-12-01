@@ -194,7 +194,7 @@ class FoodAssignmentCard extends ConsumerWidget {
   }
 }
 
-/// The rider's one in-progress delivery, with progress and next step.
+/// One of the rider's in-progress deliveries, with progress and next step.
 class CurrentDeliveryCard extends StatelessWidget {
   final FoodJob job;
   const CurrentDeliveryCard({super.key, required this.job});
@@ -344,6 +344,7 @@ class FoodHistoryTile extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     StatusPill(badge.label, tone: badge.tone, dense: true),
+                    if (!job.cod) PaymentPill(job: job, dense: true),
                     if (job.cod)
                       StatusPill(
                         'COD ${Formatters.money(job.codCollection?.amount ?? job.amount)}'

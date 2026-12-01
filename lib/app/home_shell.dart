@@ -17,7 +17,10 @@ import '../features/history/screen/history_screen.dart';
 import '../features/home/screen/home_screen.dart';
 import '../features/home/service/sync_provider.dart';
 import '../features/notifications/model/push_event.dart';
+import '../features/notifications/service/new_order_alerts_provider.dart';
 import '../features/notifications/service/notifications_provider.dart';
+import '../features/notifications/service/order_alarm.dart';
+import '../features/notifications/widget/new_order_dialog.dart';
 import '../features/profile/screen/profile_screen.dart';
 import '../features/transport/screen/trip_detail_screen.dart';
 import '../features/transport/screen/trips_screen.dart';
@@ -53,11 +56,20 @@ class _HomeShellState extends ConsumerState<HomeShell>
   Timer? _poll;
   int _ticks = 0;
   bool _foreground = true;
+  bool _alertOpen = false;
+  late final OrderAlarm _alarm;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _alarm = ref.read(orderAlarmProvider);
+    // New assignments ring and pop up until acknowledged or closed.
+    ref.listenManual(
+      pendingOrderAlertsProvider,
+      (_, _) => _syncOrderAlerts(),
+      fireImmediately: true,
+    );
     final service = ref.read(notificationsServiceProvider);
     _pushSub = service.events.listen(_onPush);
     final launch = service.takeLaunchEvent();
@@ -72,6 +84,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     WidgetsBinding.instance.removeObserver(this);
     _pushSub?.cancel();
     _poll?.cancel();
+    unawaited(_alarm.stop());
     super.dispose();
   }
 
@@ -79,6 +92,61 @@ class _HomeShellState extends ConsumerState<HomeShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (_foreground) unawaited(_refreshAll(checkAccess: true));
+    _syncOrderAlerts();
+  }
+
+  // ─── New-order pop-up ───────────────────────────────────────
+
+  /// Rings while any new assignment is waiting and the app is in front
+  /// (the system notification covers the background), and keeps one
+  /// pop-up open for the oldest waiting assignment.
+  void _syncOrderAlerts() {
+    if (!mounted) return;
+    final alerts = ref.read(pendingOrderAlertsProvider);
+    if (alerts.isEmpty || !_foreground) {
+      unawaited(_alarm.stop());
+    } else {
+      unawaited(_alarm.start());
+    }
+    if (alerts.isEmpty || _alertOpen) return;
+    _alertOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showNextAlert());
+  }
+
+  Future<void> _showNextAlert() async {
+    final alerts = mounted
+        ? ref.read(pendingOrderAlertsProvider)
+        : const <NewOrderAlert>[];
+    if (alerts.isEmpty) {
+      _alertOpen = false;
+      _syncOrderAlerts();
+      return;
+    }
+    final acknowledged = await showNewOrderDialog(context, alerts.first);
+    _alertOpen = false;
+    if (!mounted) return;
+    _syncOrderAlerts();
+    if (acknowledged != null) _openAcknowledged(acknowledged);
+  }
+
+  void _openAcknowledged(NewOrderAlert alert) {
+    final food = alert.food;
+    final trip = alert.trip;
+    showAppSnack(
+      context,
+      food != null
+          ? 'Order acknowledged. Head to ${food.restaurant}.'
+          : 'Trip acknowledged.',
+    );
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => food != null
+              ? FoodJobScreen(orderId: food.id)
+              : TripDetailScreen(bookingId: trip!.id),
+        ),
+      ),
+    );
   }
 
   void _pollOnce() {

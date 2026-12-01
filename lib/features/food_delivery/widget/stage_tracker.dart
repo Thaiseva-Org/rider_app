@@ -95,7 +95,7 @@ class StageTracker extends StatelessWidget {
   }
 }
 
-/// COD / Prepaid pill.
+/// COD / ThaiQR · Unpaid / ThaiQR · Paid / Prepaid pill.
 class PaymentPill extends StatelessWidget {
   final FoodJob job;
   final bool dense;
@@ -103,31 +103,27 @@ class PaymentPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cod = job.cod;
+    final badge = job.paymentBadge;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: dense ? 8 : 10,
         vertical: dense ? 3 : 5,
       ),
       decoration: BoxDecoration(
-        color: cod ? AppColors.orange100 : AppColors.success100,
+        color: badge.tone.background,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            cod ? Icons.payments_rounded : Icons.verified_rounded,
-            size: dense ? 12 : 14,
-            color: cod ? AppColors.orange600 : AppColors.success700,
-          ),
+          Icon(badge.icon, size: dense ? 12 : 14, color: badge.tone.foreground),
           const SizedBox(width: 4),
           Text(
-            cod ? 'COD' : 'Prepaid',
+            badge.label,
             style: TextStyle(
               fontSize: dense ? 11 : 12,
               fontWeight: FontWeight.w800,
-              color: cod ? AppColors.orange600 : AppColors.success700,
+              color: badge.tone.foreground,
             ),
           ),
         ],

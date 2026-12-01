@@ -90,10 +90,10 @@ class AvailabilityNotifier extends Notifier<AvailabilityState> {
 /// Available + an acknowledged job in progress = Busy.
 final riderStatusProvider = Provider<RiderStatus>((ref) {
   final available = ref.watch(availabilityProvider.select((s) => s.available));
-  final activeFood = ref.watch(activeFoodJobProvider);
+  final activeFood = ref.watch(activeFoodJobsProvider).isNotEmpty;
   final activeTrip = ref
       .watch(activeTripsProvider)
       .any((t) => !t.needsAcknowledge);
-  if (activeFood != null || activeTrip) return RiderStatus.busy;
+  if (activeFood || activeTrip) return RiderStatus.busy;
   return available ? RiderStatus.available : RiderStatus.offline;
 });

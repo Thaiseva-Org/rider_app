@@ -49,4 +49,8 @@ class PushEvent {
   bool get isTaxiChat => type == 'transport_chat';
   bool get isChat => isFoodChat || isTaxiChat;
   bool get isAssignmentChanged => type.endsWith('_assignment_changed');
+
+  /// A job just assigned to this rider (not a change or cancellation).
+  bool get isNewAssignment =>
+      type == 'rider_assignment' || type == 'transport_assignment';
 }

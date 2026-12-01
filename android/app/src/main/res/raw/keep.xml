@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the notification sound: it is only referenced by name from Dart and FCM. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/new_order" />

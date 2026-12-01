@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/maps/job_route_map.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
@@ -159,6 +160,21 @@ class _FoodJobScreenState extends ConsumerState<FoodJobScreen> {
           children: [
             _Header(job: job),
             const SizedBox(height: 14),
+            if (job.isOpen) ...[
+              JobRouteMap(
+                pickup: latLngFrom(job.pickupLocation),
+                drop: latLngFrom(job.destination),
+                phase:
+                    job.stage == FoodStage.assigned ||
+                        job.stage == FoodStage.accepted
+                    ? RoutePhase.toPickup
+                    : RoutePhase.toDrop,
+                pickupTitle: job.restaurant,
+                dropTitle: job.customer,
+                motorbike: true,
+              ),
+              const SizedBox(height: 14),
+            ],
             if (ui.error != null) ...[
               MessageBanner(
                 ui.error!,

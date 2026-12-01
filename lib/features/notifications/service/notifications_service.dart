@@ -48,6 +48,14 @@ class NotificationsService {
     importance: Importance.high,
   );
 
+  static const _newOrderChannel = AndroidNotificationChannel(
+    AppConfig.newOrderChannelId,
+    AppConfig.newOrderChannelName,
+    description: 'Rings with the order chime when a job is assigned to you.',
+    importance: Importance.max,
+    sound: RawResourceAndroidNotificationSound(AppConfig.newOrderSoundAndroid),
+  );
+
   static void _emit(PushEvent e) {
     // Taps always pass through (the rider wants to open it); background
     // refresh hints are deduplicated.
@@ -88,6 +96,7 @@ class NotificationsService {
           AndroidFlutterLocalNotificationsPlugin
         >();
     await android?.createNotificationChannel(_channel);
+    await android?.createNotificationChannel(_newOrderChannel);
     final launch = await _local.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp ?? false) {
       _launchEvent = _fromPayload(launch!.notificationResponse?.payload);
@@ -118,7 +127,13 @@ class NotificationsService {
     final fresh = !_seen.contains(event.dedupKey);
     _emit(event);
     if (!fresh) return;
+    // In the foreground a new assignment opens the ringing pop-up instead.
+    if (event.isNewAssignment) return;
     final n = m.notification;
+    // A brand-new assignment rings with the order chime; changes and chat
+    // keep the standard alert sound.
+    final newOrder = event.isNewAssignment;
+    final channel = newOrder ? _newOrderChannel : _channel;
     try {
       await _local.show(
         id: event.dedupKey.hashCode & 0x7fffffff,
@@ -126,16 +141,18 @@ class NotificationsService {
         body: n?.body ?? 'Open the rider app to view the update.',
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            _channel.id,
-            _channel.name,
-            channelDescription: _channel.description,
+            channel.id,
+            channel.name,
+            channelDescription: channel.description,
             importance: Importance.max,
             priority: Priority.high,
             icon: '@mipmap/ic_launcher',
+            sound: channel.sound,
           ),
-          iOS: const DarwinNotificationDetails(
+          iOS: DarwinNotificationDetails(
             presentAlert: true,
             presentSound: true,
+            sound: newOrder ? AppConfig.newOrderSoundIos : null,
           ),
         ),
         payload: jsonEncode(event.toPayload()),

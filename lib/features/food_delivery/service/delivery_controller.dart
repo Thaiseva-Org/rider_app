@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/app_services.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/pending_store.dart';
-import '../../../core/utils/formatters.dart';
 import '../../auth/service/auth_provider.dart';
 import '../model/food_job.dart';
 import 'food_jobs_provider.dart';
@@ -127,16 +126,8 @@ class DeliveryController extends Notifier<DeliveryUiState> {
 
   // ─── 1. Assignment ──────────────────────────────────────────
 
+  /// Riders may acknowledge several assignments and carry them together.
   Future<bool> acknowledge() => _run('acknowledge', () async {
-    // One active delivery per rider. The Food backend does not enforce
-    // this yet, so the app blocks a second acknowledgement.
-    final active = ref.read(activeFoodJobProvider);
-    if (active != null && active.id != orderId) {
-      throw ApiException(
-        'Finish order ${Formatters.orderId(active.id)} before acknowledging another assignment.',
-        code: 'busy',
-      );
-    }
     await ref.read(foodServiceProvider).setStage(orderId, 'accepted');
     await _refresh();
   });

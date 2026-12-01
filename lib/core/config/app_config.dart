@@ -35,9 +35,27 @@ class AppConfig {
   static const supportEmail = 'thaiseva@gmail.com';
   static const supportPhone = '01723646378';
 
+  // ─── Maps ───────────────────────────────────────────────────
+  /// Google Maps key shared with the main Thaiseva app (also set in
+  /// AndroidManifest.xml and Info.plist `GMSApiKey`). Used here for road
+  /// routes (Routes API); without it the map draws straight lines.
+  static const mapsApiKey = 'AIzaSyDwTBiBiGtJLrlbaiKzVN5BBCj8He1l5Zc';
+  static const appPackageId = 'com.thaiseva.rider';
+
   // ─── Notifications ──────────────────────────────────────────
   static const notificationChannelId = 'rider_alerts';
   static const notificationChannelName = 'Delivery & trip alerts';
+
+  /// New assignments ring with their own chime. Android fixes a channel's
+  /// sound when it is created, so change the ID if the sound ever changes.
+  /// The backends send new-assignment pushes on this channel too.
+  static const newOrderChannelId = 'new_orders';
+  static const newOrderChannelName = 'New orders';
+
+  /// `android/app/src/main/res/raw/new_order.wav` and
+  /// `ios/Runner/new_order.caf`.
+  static const newOrderSoundAndroid = 'new_order';
+  static const newOrderSoundIos = 'new_order.caf';
 
   /// Quick issue messages from the rider requirements (section 6).
   static const quickIssues = [

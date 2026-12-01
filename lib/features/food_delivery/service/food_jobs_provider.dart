@@ -92,13 +92,11 @@ final newFoodAssignmentsProvider = Provider<List<FoodJob>>((ref) {
   return jobs.where((j) => j.isNewAssignment).toList();
 });
 
-/// The one delivery the rider is working on (one active delivery per rider).
-final activeFoodJobProvider = Provider<FoodJob?>((ref) {
+/// Every delivery the rider has acknowledged and not yet finished. A rider
+/// may carry several orders at once.
+final activeFoodJobsProvider = Provider<List<FoodJob>>((ref) {
   final jobs = ref.watch(foodJobsProvider).value ?? const [];
-  for (final j in jobs) {
-    if (j.isInProgress) return j;
-  }
-  return null;
+  return jobs.where((j) => j.isInProgress).toList();
 });
 
 final foodHistoryProvider = Provider<List<FoodJob>>((ref) {

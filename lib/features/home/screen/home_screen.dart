@@ -33,7 +33,7 @@ class HomeScreen extends ConsumerWidget {
     if (session == null) return const SizedBox.shrink();
     final foodAsync = ref.watch(foodJobsProvider);
     final newFood = ref.watch(newFoodAssignmentsProvider);
-    final activeFood = ref.watch(activeFoodJobProvider);
+    final activeFood = ref.watch(activeFoodJobsProvider);
     final deliveredToday = ref.watch(deliveredTodayProvider);
     final cash = ref.watch(foodCashSummaryProvider);
     final unread = ref.watch(totalUnreadProvider);
@@ -49,7 +49,7 @@ class HomeScreen extends ConsumerWidget {
     final status = ref.watch(riderStatusProvider);
 
     final nothing =
-        newFood.isEmpty && activeFood == null && activeTrips.isEmpty;
+        newFood.isEmpty && activeFood.isEmpty && activeTrips.isEmpty;
     final theme = Theme.of(context);
 
     return RefreshIndicator(
@@ -228,9 +228,18 @@ class HomeScreen extends ConsumerWidget {
                 ],
 
                 // ─── Current work ───
-                if (activeFood != null) ...[
-                  const SectionTitle('Current delivery'),
-                  CurrentDeliveryCard(job: activeFood),
+                if (activeFood.isNotEmpty) ...[
+                  SectionTitle(
+                    activeFood.length == 1
+                        ? 'Current delivery'
+                        : 'Current deliveries',
+                    count: activeFood.length > 1 ? activeFood.length : null,
+                  ),
+                  for (final job in activeFood)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: CurrentDeliveryCard(job: job),
+                    ),
                 ],
                 if (ongoingTrips.isNotEmpty) ...[
                   SectionTitle(

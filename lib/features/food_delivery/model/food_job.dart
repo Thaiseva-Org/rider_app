@@ -81,11 +81,20 @@ class FoodJob {
   final String restaurantPhone;
   final String deliveryAddress;
   final dynamic destination; // optional {lat,lng}
+  final dynamic pickupLocation; // restaurant {lat,lng}, optional
   final String customer;
   final String customerPhone;
   final String deliveryInstructions;
   final num amount;
   final bool cod;
+
+  /// `cod`, `thaiqr`, `card` (or another raw method); empty from older
+  /// backends that did not send it.
+  final String paymentMethod;
+
+  /// Payment confirmed (`isPaymentDone`). Thai QR stays false until master
+  /// admin verifies it. Null from older backends that did not send it.
+  final bool? paid;
   final CodCollection? codCollection;
   final String? proofPath;
   final List<TimelineEntry> timeline;
@@ -101,11 +110,14 @@ class FoodJob {
     required this.restaurantPhone,
     required this.deliveryAddress,
     required this.destination,
+    this.pickupLocation,
     required this.customer,
     required this.customerPhone,
     required this.deliveryInstructions,
     required this.amount,
     required this.cod,
+    this.paymentMethod = '',
+    this.paid,
     required this.codCollection,
     required this.proofPath,
     required this.timeline,
@@ -137,11 +149,14 @@ class FoodJob {
       restaurantPhone: m.str('restaurantPhone'),
       deliveryAddress: m.str('location'),
       destination: m['destination'],
+      pickupLocation: m['pickupLocation'],
       customer: m.str('customer', 'Customer'),
       customerPhone: m.str('phone'),
       deliveryInstructions: m.str('deliveryInstructions'),
       amount: m.number('amount'),
       cod: m.flag('cod'),
+      paymentMethod: m.str('paymentMethod'),
+      paid: m['paid'] is bool ? m['paid'] as bool : null,
       codCollection: CodCollection.fromMap(m.subOrNull('codCollection')),
       proofPath: m['proofPath'] as String?,
       timeline: timeline,
@@ -176,6 +191,37 @@ class FoodJob {
   }
 
   bool get codCollected => codCollection != null;
+
+  bool get isThaiQr => paymentMethod == 'thaiqr';
+
+  /// Not cash on delivery and the payment is not confirmed yet (e.g. Thai QR
+  /// waiting for admin). The rider must not treat it as paid.
+  bool get awaitingPayment => !cod && paid == false;
+
+  /// Payment pill text and colour, shared by every screen.
+  ({String label, Tone tone, IconData icon}) get paymentBadge {
+    if (cod) {
+      return (label: 'COD', tone: Tone.orange, icon: Icons.payments_rounded);
+    }
+    final method = switch (paymentMethod) {
+      'thaiqr' => 'ThaiQR',
+      'card' => 'Card',
+      _ => '',
+    };
+    if (awaitingPayment) {
+      return (
+        label: method.isEmpty ? 'Unpaid' : '$method · Unpaid',
+        tone: Tone.red,
+        icon: Icons.hourglass_top_rounded,
+      );
+    }
+    return (
+      label: method.isEmpty ? 'Prepaid' : '$method · Paid',
+      tone: Tone.green,
+      icon: Icons.verified_rounded,
+    );
+  }
+
   bool get proofAttached => proofPath != null && proofPath!.isNotEmpty;
 
   /// Server rule for `complete`: photo + COD collection when applicable.

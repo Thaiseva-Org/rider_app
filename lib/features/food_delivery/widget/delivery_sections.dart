@@ -13,6 +13,7 @@ import '../../../core/widgets/status_pill.dart';
 import '../model/food_job.dart';
 import '../service/delivery_controller.dart';
 import '../service/food_jobs_provider.dart';
+import 'stage_tracker.dart';
 
 // ─── Pickup ─────────────────────────────────────────────────────
 
@@ -214,6 +215,7 @@ class CustomerSection extends StatelessWidget {
 
 /// COD: exact backend amount, read-only, Payment Received → acknowledgement.
 /// Prepaid: "Already Paid — Do Not Collect Cash", no collection action.
+/// ThaiQR not yet verified by admin: "ThaiQR — Not Paid Yet", no action.
 class PaymentSection extends ConsumerWidget {
   final FoodJob job;
   final bool allowCollect;
@@ -248,7 +250,48 @@ class PaymentSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final ui = ref.watch(deliveryControllerProvider(job.id));
 
+    if (job.awaitingPayment) {
+      final method = job.isThaiQr ? 'ThaiQR' : 'Online payment';
+      return AppCard(
+        color: AppColors.danger50,
+        border: const BorderSide(color: AppColors.danger100),
+        child: Row(
+          children: [
+            const IconTile(icon: Icons.qr_code_2_rounded, tone: Tone.red),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$method — Unpaid',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: AppColors.danger700,
+                    ),
+                  ),
+                  Text(
+                    '${Formatters.amount(job.amount)} not confirmed yet. '
+                    'Operations will mark it paid once the payment is '
+                    'verified.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.danger700,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (!job.cod) {
+      final paidBy = switch (job.paymentMethod) {
+        'thaiqr' => 'Paid by ThaiQR',
+        'card' => 'Paid by card',
+        _ => 'Already Paid',
+      };
       return AppCard(
         color: AppColors.success50,
         border: const BorderSide(color: AppColors.success100),
@@ -261,7 +304,7 @@ class PaymentSection extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Already Paid',
+                    paidBy,
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: AppColors.success700,
                     ),
@@ -746,7 +789,7 @@ Future<bool> showDeliveryReview(
                         'COD collected · ${Formatters.amount(job.codCollection?.amount ?? job.amount)}',
                         tone: Tone.green,
                       )
-                    : const StatusPill('Prepaid', tone: Tone.green),
+                    : PaymentPill(job: job),
               ),
               row(
                 'Delivery photo',
