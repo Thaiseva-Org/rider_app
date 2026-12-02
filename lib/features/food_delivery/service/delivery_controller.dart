@@ -9,6 +9,7 @@ import '../../../core/storage/pending_store.dart';
 import '../../auth/service/auth_provider.dart';
 import '../model/food_job.dart';
 import 'food_jobs_provider.dart';
+import 'pickup_clock.dart';
 
 enum UploadPhase { idle, uploading, linking, done, failed }
 
@@ -129,6 +130,7 @@ class DeliveryController extends Notifier<DeliveryUiState> {
   /// Riders may acknowledge several assignments and carry them together.
   Future<bool> acknowledge() => _run('acknowledge', () async {
     await ref.read(foodServiceProvider).setStage(orderId, 'accepted');
+    PickupClock.markAcknowledged(orderId);
     await _refresh();
   });
 

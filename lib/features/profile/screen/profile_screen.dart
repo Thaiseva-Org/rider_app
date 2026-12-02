@@ -10,6 +10,8 @@ import '../../../core/widgets/feedback_views.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../auth/model/rider_session.dart';
 import '../../auth/service/auth_provider.dart';
+import '../../food_delivery/service/food_jobs_provider.dart';
+import '../../history/screen/history_screen.dart';
 import '../../home/service/availability_provider.dart';
 import '../../transport/model/trip.dart';
 
@@ -95,6 +97,8 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 14),
+          _HistoryTile(showCash: s.hasFood),
           const SizedBox(height: 14),
           SectionCard(
             icon: Icons.badge_rounded,
@@ -223,6 +227,52 @@ class ProfileScreen extends ConsumerWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Entry to completed deliveries, trips and cash custody.
+class _HistoryTile extends ConsumerWidget {
+  final bool showCash;
+  const _HistoryTile({required this.showCash});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final outstanding = showCash
+        ? ref.watch(foodCashSummaryProvider).outstanding
+        : 0;
+    return AppCard(
+      onTap: () => HistoryScreen.open(context),
+      child: Row(
+        children: [
+          const IconTile(icon: Icons.receipt_long_rounded, size: 44),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('History', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(
+                  'Completed deliveries, trips and cash handovers',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          if (outstanding > 0) ...[
+            const SizedBox(width: 8),
+            StatusPill(
+              '${Formatters.money(outstanding)} COD',
+              tone: Tone.orange,
+              dense: true,
+            ),
+          ],
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.inkSubtle),
         ],
       ),
     );

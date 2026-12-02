@@ -16,7 +16,9 @@ import '../../chat/screen/chat_screen.dart';
 import '../model/food_job.dart';
 import '../service/delivery_controller.dart';
 import '../service/food_jobs_provider.dart';
+import '../service/pickup_clock.dart';
 import '../widget/delivery_sections.dart';
+import '../widget/pickup_countdown.dart';
 import '../widget/stage_tracker.dart';
 
 /// One Food order, from assignment to delivered. Shows only the next valid
@@ -230,6 +232,10 @@ class _FoodJobScreenState extends ConsumerState<FoodJobScreen> {
         ];
       case FoodStage.accepted:
         return [
+          if (PickupClock.deadline(job) != null) ...[
+            PickupCountdownBanner(job: job),
+            gap,
+          ],
           if (!job.foodReady) ...[
             const MessageBanner(
               'The restaurant is preparing this order. "Food received" unlocks when they mark it ready — this screen updates automatically.',

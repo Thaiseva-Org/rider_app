@@ -13,9 +13,10 @@ import '../features/chat/screen/chat_screen.dart';
 import '../features/chat/service/chat_provider.dart';
 import '../features/food_delivery/screen/food_job_screen.dart';
 import '../features/food_delivery/service/food_jobs_provider.dart';
-import '../features/history/screen/history_screen.dart';
 import '../features/home/screen/home_screen.dart';
 import '../features/home/service/sync_provider.dart';
+import '../features/map/screen/orders_map_screen.dart';
+import '../features/map/service/map_orders_provider.dart';
 import '../features/notifications/model/push_event.dart';
 import '../features/notifications/service/new_order_alerts_provider.dart';
 import '../features/notifications/service/notifications_provider.dart';
@@ -27,7 +28,7 @@ import '../features/transport/screen/trips_screen.dart';
 import '../features/transport/service/transport_provider.dart';
 import '../features/transport/service/transport_service.dart';
 
-enum ShellTab { home, trips, chat, history, profile }
+enum ShellTab { home, map, chat, trips, profile }
 
 /// Currently selected bottom tab (Home can jump to Trips / Chat).
 final shellTabProvider = NotifierProvider<ShellTabNotifier, ShellTab>(
@@ -261,6 +262,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       sessionProvider.select((s) => s?.hasTransport ?? false),
     );
     final unread = ref.watch(totalUnreadProvider);
+    final activeOrders = ref.watch(mapOrdersProvider).length;
     final newTrips = hasTransport
         ? ref.watch(newTripAssignmentsProvider).length
         : 0;
@@ -269,9 +271,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
     final tabs = [
       ShellTab.home,
-      if (hasTransport) ShellTab.trips,
+      ShellTab.map,
       ShellTab.chat,
-      ShellTab.history,
+      if (hasTransport) ShellTab.trips,
       ShellTab.profile,
     ];
 
@@ -279,7 +281,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       ShellTab.home => const HomeScreen(),
       ShellTab.trips => const TripsScreen(),
       ShellTab.chat => const ChatHubScreen(),
-      ShellTab.history => const HistoryScreen(),
+      ShellTab.map => const OrdersMapScreen(),
       ShellTab.profile => const ProfileScreen(),
     };
 
@@ -298,11 +300,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
           Icons.chat_bubble_rounded,
           unread,
         ),
-        ShellTab.history => (
-          'History',
-          Icons.receipt_long_outlined,
-          Icons.receipt_long_rounded,
-          0,
+        ShellTab.map => (
+          'Map',
+          Icons.map_outlined,
+          Icons.map_rounded,
+          activeOrders,
         ),
         ShellTab.profile => (
           'Profile',

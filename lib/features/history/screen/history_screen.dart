@@ -13,8 +13,13 @@ import '../../transport/widget/trip_widgets.dart';
 import '../widget/cash_summary_card.dart';
 
 /// Own completed work and cash custody. Settlement is recorded by admin.
+/// Opened from Profile (and the Home stat tiles).
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
+
+  static Future<void> open(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const HistoryScreen()));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,41 +34,33 @@ class HistoryScreen extends ConsumerWidget {
       if (session.hasTransport) const _TripHistory(),
     ];
 
-    return SafeArea(
-      bottom: false,
-      child: DefaultTabController(
-        length: tabs.length,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-              child: Text(
-                'History',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ),
-            if (tabs.length > 1)
-              TabBar(
-                tabs: tabs,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                labelColor: AppColors.navy900,
-                unselectedLabelColor: AppColors.inkSubtle,
-                indicatorColor: AppColors.orange500,
-                indicatorWeight: 3,
-                dividerColor: Colors.transparent,
-                labelStyle: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-            Expanded(
-              child: views.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.history_rounded,
-                      title: 'Nothing here yet',
-                    )
-                  : TabBarView(children: views),
-            ),
-          ],
+    return DefaultTabController(
+      length: tabs.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('History'),
+          bottom: tabs.length > 1
+              ? TabBar(
+                  tabs: tabs,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  labelColor: AppColors.navy900,
+                  unselectedLabelColor: AppColors.inkSubtle,
+                  indicatorColor: AppColors.orange500,
+                  indicatorWeight: 3,
+                  dividerColor: Colors.transparent,
+                  labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+                )
+              : null,
+        ),
+        body: SafeArea(
+          top: false,
+          child: views.isEmpty
+              ? const EmptyState(
+                  icon: Icons.history_rounded,
+                  title: 'Nothing here yet',
+                )
+              : TabBarView(children: views),
         ),
       ),
     );

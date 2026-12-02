@@ -10,6 +10,8 @@ import '../../../core/widgets/status_pill.dart';
 import '../model/food_job.dart';
 import '../screen/food_job_screen.dart';
 import '../service/delivery_controller.dart';
+import '../service/pickup_clock.dart';
+import 'pickup_countdown.dart';
 import 'stage_tracker.dart';
 
 /// New Food assignment: Acknowledge Assignment (primary) or Unable to Take
@@ -266,6 +268,10 @@ class CurrentDeliveryCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70),
           ),
+          if (PickupClock.deadline(job) != null) ...[
+            const SizedBox(height: 12),
+            PickupCountdownPill(job: job),
+          ],
           const SizedBox(height: 18),
           StageTracker(stage: job.stage, light: true),
           const SizedBox(height: 14),

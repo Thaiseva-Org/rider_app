@@ -24,6 +24,13 @@ class AppConfig {
   /// Chat refresh while a conversation is visible.
   static const chatPollInterval = Duration(seconds: 10);
 
+  // ─── Pickup ─────────────────────────────────────────────────
+  /// Time the rider has to collect a Food order once they acknowledge it.
+  static const pickupWindow = Duration(minutes: 20);
+
+  /// The pickup countdown turns amber when this little time is left.
+  static const pickupWarning = Duration(minutes: 5);
+
   // ─── Upload limits (enforced by the backends) ───────────────
   /// Food `uploadImage` and legacy transport photos: JPEG/PNG ≤ 2 MB.
   static const maxPhotoBytes = 2 * 1024 * 1024;

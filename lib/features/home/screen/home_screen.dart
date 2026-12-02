@@ -10,6 +10,7 @@ import '../../auth/widget/brand_mark.dart';
 import '../../chat/service/chat_provider.dart';
 import '../../food_delivery/service/food_jobs_provider.dart';
 import '../../food_delivery/widget/food_job_cards.dart';
+import '../../history/screen/history_screen.dart';
 import '../../transport/service/transport_provider.dart';
 import '../../transport/service/transport_service.dart';
 import '../../transport/widget/trip_widgets.dart';
@@ -155,9 +156,7 @@ class HomeScreen extends ConsumerWidget {
                         value: '$deliveredToday',
                         label: 'Delivered today',
                         color: AppColors.success600,
-                        onTap: () => ref
-                            .read(shellTabProvider.notifier)
-                            .select(ShellTab.history),
+                        onTap: () => HistoryScreen.open(context),
                       ),
                       const SizedBox(width: 10),
                       StatTile(
@@ -165,9 +164,7 @@ class HomeScreen extends ConsumerWidget {
                         value: Formatters.money(cash.outstanding),
                         label: 'COD with you',
                         color: AppColors.orange600,
-                        onTap: () => ref
-                            .read(shellTabProvider.notifier)
-                            .select(ShellTab.history),
+                        onTap: () => HistoryScreen.open(context),
                       ),
                     ],
                     if (session.hasFood && session.hasTransport)

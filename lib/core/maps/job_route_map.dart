@@ -134,7 +134,7 @@ class _JobRouteMapState extends ConsumerState<JobRouteMap> {
   }
 
   Future<void> _loadRiderIcon() async {
-    final icon = await _riderMarkerIcon();
+    final icon = await riderMarkerIcon();
     if (mounted) setState(() => _riderIcon = icon);
   }
 
@@ -444,21 +444,21 @@ class _JobRouteMapState extends ConsumerState<JobRouteMap> {
                 child: Column(
                   children: [
                     if (!widget.fullScreen) ...[
-                      _MapButton(
+                      MapRoundButton(
                         icon: Icons.open_in_full_rounded,
                         tooltip: 'Full screen',
                         onTap: _openFullScreen,
                       ),
                       const SizedBox(height: 8),
                     ],
-                    _MapButton(
+                    MapRoundButton(
                       icon: Icons.zoom_out_map_rounded,
                       tooltip: 'Show whole route',
                       onTap: _recenter,
                     ),
                     if (_rider != null) ...[
                       const SizedBox(height: 8),
-                      _MapButton(
+                      MapRoundButton(
                         icon: _follow
                             ? Icons.navigation_rounded
                             : Icons.my_location_rounded,
@@ -515,12 +515,13 @@ class _JobRouteMapState extends ConsumerState<JobRouteMap> {
   }
 }
 
-class _MapButton extends StatelessWidget {
+class MapRoundButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
   final bool active;
-  const _MapButton({
+  const MapRoundButton({
+    super.key,
     required this.icon,
     required this.tooltip,
     required this.onTap,
@@ -694,7 +695,7 @@ class _NoLocation extends StatelessWidget {
 }
 
 /// Navy disc with a white direction arrow, rotated to the rider's heading.
-Future<BitmapDescriptor> _riderMarkerIcon() async {
+Future<BitmapDescriptor> riderMarkerIcon() async {
   const logical = 44.0;
   const scale = 3.0;
   const size = logical * scale;
