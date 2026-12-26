@@ -174,8 +174,8 @@ class DeliveryController extends Notifier<DeliveryUiState> {
   /// a second collection. The amount always comes from the backend.
   Future<bool> collectCod() => _run('cod', () async {
     final job = _job;
-    if (job == null || !job.cod) {
-      throw const ApiException('This order is not cash on delivery.');
+    if (job == null || !job.cashDue) {
+      throw const ApiException('No cash to collect for this order.');
     }
     await ref.read(foodServiceProvider).collectCod(orderId, job.amount);
     await _refresh();

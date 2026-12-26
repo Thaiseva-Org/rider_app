@@ -95,11 +95,25 @@ class FoodJob {
   /// Payment confirmed (`isPaymentDone`). Thai QR stays false until master
   /// admin verifies it. Null from older backends that did not send it.
   final bool? paid;
+
+  /// Server's `cashDue` (COD, or Thai QR not yet verified). Null from older
+  /// backends; [cashDue] then works it out locally.
+  final bool? cashDueFlag;
   final CodCollection? codCollection;
   final String? proofPath;
   final List<TimelineEntry> timeline;
   final List<FoodItem> items;
   final dynamic assignedAt;
+
+  /// Preparation time the restaurant entered when confirming (minutes).
+  final int? prepMinutes;
+
+  /// When the restaurant expects the food to be ready: the pickup deadline.
+  /// Moves when the kitchen adds time. Null on older orders.
+  final DateTime? estimatedReadyAt;
+
+  /// When the restaurant actually marked the order ready.
+  final DateTime? readyAt;
 
   const FoodJob({
     required this.id,
@@ -118,11 +132,15 @@ class FoodJob {
     required this.cod,
     this.paymentMethod = '',
     this.paid,
+    this.cashDueFlag,
     required this.codCollection,
     required this.proofPath,
     required this.timeline,
     required this.items,
     required this.assignedAt,
+    this.prepMinutes,
+    this.estimatedReadyAt,
+    this.readyAt,
   });
 
   factory FoodJob.fromMap(Map<String, dynamic> m) {
@@ -157,11 +175,17 @@ class FoodJob {
       cod: m.flag('cod'),
       paymentMethod: m.str('paymentMethod'),
       paid: m['paid'] is bool ? m['paid'] as bool : null,
+      cashDueFlag: m['cashDue'] is bool ? m['cashDue'] as bool : null,
       codCollection: CodCollection.fromMap(m.subOrNull('codCollection')),
       proofPath: m['proofPath'] as String?,
       timeline: timeline,
       items: items,
       assignedAt: m['assignedAt'],
+      prepMinutes: m['prepMinutes'] is num
+          ? (m['prepMinutes'] as num).toInt()
+          : null,
+      estimatedReadyAt: Formatters.toDate(m['estimatedReadyAt']),
+      readyAt: Formatters.toDate(m['readyAt']),
     );
   }
 
@@ -198,6 +222,13 @@ class FoodJob {
   /// waiting for admin). The rider must not treat it as paid.
   bool get awaitingPayment => !cod && paid == false;
 
+  /// The rider must collect cash before completing: COD, or a Thai QR
+  /// payment master admin has not verified yet (the customer pays cash).
+  bool get cashDue => cashDueFlag ?? (cod || (isThaiQr && paid == false));
+
+  /// Thai QR not verified, so the rider collects cash instead.
+  bool get thaiQrCashFallback => !cod && cashDue;
+
   /// Payment pill text and colour, shared by every screen.
   ({String label, Tone tone, IconData icon}) get paymentBadge {
     if (cod) {
@@ -208,6 +239,13 @@ class FoodJob {
       'card' => 'Card',
       _ => '',
     };
+    if (awaitingPayment && codCollected) {
+      return (
+        label: method.isEmpty ? 'Cash collected' : '$method · Cash collected',
+        tone: Tone.green,
+        icon: Icons.payments_rounded,
+      );
+    }
     if (awaitingPayment) {
       return (
         label: method.isEmpty ? 'Unpaid' : '$method · Unpaid',
@@ -224,11 +262,12 @@ class FoodJob {
 
   bool get proofAttached => proofPath != null && proofPath!.isNotEmpty;
 
-  /// Server rule for `complete`: photo + COD collection when applicable.
+  /// Server rule for `complete`: photo, plus the cash recorded for COD and
+  /// for Thai QR that admin has not verified.
   bool get canComplete =>
       stage == FoodStage.outForDelivery &&
       proofAttached &&
-      (!cod || codCollected);
+      (!cashDue || codCollected);
 
   String get shortId => Formatters.orderId(id);
 

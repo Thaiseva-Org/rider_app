@@ -9,7 +9,6 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../app/home_shell.dart';
 import '../../../core/maps/job_route_map.dart';
 import '../../../core/maps/rider_location.dart';
-import '../../../core/maps/route_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/feedback_views.dart';
@@ -18,9 +17,12 @@ import '../../food_delivery/screen/food_job_screen.dart';
 import '../../food_delivery/widget/pickup_countdown.dart';
 import '../../transport/screen/trip_detail_screen.dart';
 import '../service/map_orders_provider.dart';
+import '../service/route_planner.dart';
 
 /// Map tab: every accepted order at once — numbered pickups (P1, P2 …) and
-/// drop-offs (D1, D2 …), one colour per order, plus the rider's position.
+/// drop-offs (D1, D2 …), one colour per order, the rider's position and the
+/// best combined route through all of them, so orders on the way can be
+/// collected together.
 class OrdersMapScreen extends ConsumerWidget {
   const OrdersMapScreen({super.key});
 
@@ -48,8 +50,7 @@ class OrdersMapScreen extends ConsumerWidget {
               child: EmptyState(
                 icon: Icons.map_rounded,
                 title: 'No active orders',
-                message:
-                    'Orders you acknowledge appear here together, with every pickup and drop-off on one map.',
+                message: 'Orders you acknowledge appear here together, with every pickup and drop-off on one map.',
               ),
             ),
           ],
@@ -83,9 +84,8 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
   final _icons = <String, BitmapDescriptor>{};
   final _iconsLoading = <String>{};
 
-  /// Pickup → drop-off road routes by order + coordinates.
-  final _legs = <String, RouteLeg>{};
-  final _legsLoading = <String>{};
+  /// Every remaining stop, in the best visiting order.
+  List<PlanStop> _plan = const [];
 
   String? _selected;
   String _framedIds = '';
@@ -103,11 +103,10 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
       (_, next) => _onRider(next.value),
       fireImmediately: true,
     );
-    ref.listenManual(
-      mapOrdersProvider,
-      (_, next) => _sync(next),
-      fireImmediately: true,
-    );
+    ref.listenManual(mapOrdersProvider, (_, next) => _sync(next));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sync(_orders);
+    });
   }
 
   @override
@@ -127,8 +126,17 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
       _rider = position;
       if (location!.heading != null) _heading = location.heading;
     });
-    if (first && _selected == null) _frame(_orders);
+    if (first) {
+      // First fix: order the stops from here.
+      _replan();
+      if (_selected == null) _frame(_orders);
+    }
   }
+
+  // ─── Stop order ─────────────────────────────────────────────
+
+  /// Suggested order to visit the stops (no route is drawn on the map).
+  void _replan() => setState(() => _plan = planRoute(_rider, _orders));
 
   /// Loads marker chips and routes for new orders; re-frames the map when
   /// orders are added or finished.
@@ -136,11 +144,11 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
     for (final o in orders) {
       unawaited(_ensureIcon(o.pickupTag, o.color, faded: o.pickedUp));
       unawaited(_ensureIcon(o.dropTag, o.color, faded: false, outline: true));
-      unawaited(_ensureRoute(o));
     }
     if (_selected != null && orders.every((o) => o.id != _selected)) {
       _selected = null;
     }
+    _replan();
     final ids = orders.map((o) => o.id).join(',');
     if (ids != _framedIds) {
       _framedIds = ids;
@@ -170,22 +178,6 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
     if (mounted) setState(() => _icons[key] = icon);
   }
 
-  static String _legKey(MapOrder o) => '${o.id}|${o.pickup}|${o.drop}';
-
-  Future<void> _ensureRoute(MapOrder o) async {
-    final pickup = o.pickup, drop = o.drop;
-    if (pickup == null || drop == null) return;
-    final key = _legKey(o);
-    if (_legs.containsKey(key) || !_legsLoading.add(key)) return;
-    final leg = await RouteService.instance.route(
-      pickup,
-      drop,
-      motorbike: o.food != null,
-    );
-    _legsLoading.remove(key);
-    if (mounted) setState(() => _legs[key] = leg);
-  }
-
   // ─── Camera ─────────────────────────────────────────────────
 
   void _frame(List<MapOrder> orders, {bool withRider = true}) {
@@ -208,7 +200,9 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
       east = math.max(east, p.longitude);
     }
     if ((north - south).abs() < 0.0005 && (east - west).abs() < 0.0005) {
-      unawaited(map.animateCamera(CameraUpdate.newLatLngZoom(points.first, 15)));
+      unawaited(
+        map.animateCamera(CameraUpdate.newLatLngZoom(points.first, 15)),
+      );
       return;
     }
     unawaited(
@@ -226,7 +220,7 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
 
   void _select(MapOrder o, {bool scroll = false}) {
     setState(() => _selected = o.id);
-    _frame([o]);
+    _frame([o], withRider: false);
     if (scroll && _list.hasClients) {
       final index = _orders.indexWhere((e) => e.id == o.id);
       if (index >= 0) {
@@ -263,14 +257,20 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
     ),
   );
 
-  double get _cardWidth =>
-      math.min(MediaQuery.sizeOf(context).width - 56, 330);
+  double get _cardWidth => math.min(MediaQuery.sizeOf(context).width - 56, 330);
 
   // ─── Map layers ─────────────────────────────────────────────
 
-  Set<Marker> _markers(List<MapOrder> orders) {
+  Set<Marker> _markers(List<MapOrder> orders, Map<String, int> steps) {
+    String step(String key) {
+      final n = steps[key];
+      return n == null ? '' : 'Stop $n of ${_plan.length} · ';
+    }
+
     final markers = <Marker>{};
     for (final o in orders) {
+      // A selected ride hides every other order's stops.
+      if (_selected != null && o.id != _selected) continue;
       final selected = o.id == _selected;
       final z = selected ? 5 : 1;
       if (o.pickup != null) {
@@ -285,7 +285,9 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
             onTap: () => _select(o, scroll: true),
             infoWindow: InfoWindow(
               title: '${o.pickupTag} · ${o.pickupTitle}',
-              snippet: o.pickedUp ? 'Picked up' : o.pickupAddress,
+              snippet: o.pickedUp
+                  ? 'Picked up'
+                  : '${step('${o.id}:p')}${o.pickupAddress}',
             ),
           ),
         );
@@ -304,7 +306,7 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
             onTap: () => _select(o, scroll: true),
             infoWindow: InfoWindow(
               title: '${o.dropTag} · ${o.dropTitle}',
-              snippet: o.dropAddress,
+              snippet: '${step('${o.id}:d')}${o.dropAddress}',
             ),
           ),
         );
@@ -332,26 +334,6 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
     return markers;
   }
 
-  Set<Polyline> _polylines(List<MapOrder> orders) => {
-    for (final o in orders)
-      if (_legs[_legKey(o)] case final leg?)
-        Polyline(
-          polylineId: PolylineId(o.id),
-          points: leg.points,
-          color: o.pickedUp ? o.color.withValues(alpha: 0.45) : o.color,
-          width: o.id == _selected ? 7 : 5,
-          zIndex: o.id == _selected ? 5 : 1,
-          patterns: leg.onRoads
-              ? const []
-              : [PatternItem.dash(18), PatternItem.gap(10)],
-          startCap: Cap.roundCap,
-          endCap: Cap.roundCap,
-          jointType: JointType.round,
-          consumeTapEvents: true,
-          onTap: () => _select(o, scroll: true),
-        ),
-  };
-
   @override
   Widget build(BuildContext context) {
     final orders = ref.watch(mapOrdersProvider);
@@ -362,6 +344,10 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
     );
     final missing = orders.where((o) => !o.hasLocation).length;
     final cardWidth = _cardWidth;
+    final steps = {
+      for (var i = 0; i < _plan.length; i++)
+        '${_plan[i].order.id}:${_plan[i].isPickup ? 'p' : 'd'}': i + 1,
+    };
 
     return SafeArea(
       bottom: false,
@@ -378,24 +364,28 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
                 _frame(orders);
               },
               onTap: (_) => setState(() => _selected = null),
-              markers: _markers(orders),
-              polylines: _polylines(orders),
+              markers: _markers(orders, steps),
               myLocationEnabled: false,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: false,
               mapToolbarEnabled: false,
               compassEnabled: false,
-              padding: const EdgeInsets.only(
-                top: 70,
-                bottom: _cardHeight + 28,
-              ),
+              padding: EdgeInsets.only(top: 70, bottom: _cardHeight + 28),
             ),
           ),
           Positioned(
             top: 12,
             left: 12,
             right: 60,
-            child: _Header(count: orders.length, missing: missing),
+            child: _Header(
+              count: orders.length,
+              missing: missing,
+              selected: orders
+                  .where((o) => o.id == _selected)
+                  .firstOrNull
+                  ?.shortId,
+              onShowAll: _showAll,
+            ),
           ),
           Positioned(
             top: 12,
@@ -443,12 +433,13 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     itemCount: orders.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(width: _cardGap),
+                    separatorBuilder: (_, _) => const SizedBox(width: _cardGap),
                     itemBuilder: (_, i) => SizedBox(
                       width: cardWidth,
                       child: _OrderCard(
                         order: orders[i],
+                        pickupStep: steps['${orders[i].id}:p'],
+                        dropStep: steps['${orders[i].id}:d'],
                         selected: orders[i].id == _selected,
                         onTap: () => _select(orders[i]),
                         onOpen: () => _open(orders[i]),
@@ -468,7 +459,17 @@ class _OrdersMapState extends ConsumerState<_OrdersMap> {
 class _Header extends StatelessWidget {
   final int count;
   final int missing;
-  const _Header({required this.count, required this.missing});
+
+  /// Short ID of the ride shown on its own, if any.
+  final String? selected;
+  final VoidCallback onShowAll;
+
+  const _Header({
+    required this.count,
+    required this.missing,
+    required this.selected,
+    required this.onShowAll,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -501,12 +502,39 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                count == 1 ? '1 active order' : '$count active orders',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+              if (selected != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Showing #$selected',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    TextButton(
+                      onPressed: onShowAll,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 28),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(count == 1 ? 'Show all' : 'Show all $count'),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  count == 1 ? '1 active order' : '$count active orders',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
               const SizedBox(height: 4),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -540,14 +568,50 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// "P1" / "D1" tag: filled for pickups, outlined for drop-offs.
+class _TagChip extends StatelessWidget {
+  final String tag;
+  final Color color;
+  final bool outline;
+  const _TagChip({
+    required this.tag,
+    required this.color,
+    this.outline = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 30,
+    alignment: Alignment.center,
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    decoration: BoxDecoration(
+      color: outline ? Colors.white : color,
+      border: Border.all(color: color, width: 1.5),
+      borderRadius: BorderRadius.circular(7),
+    ),
+    child: Text(
+      tag,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w900,
+        color: outline ? color : Colors.white,
+      ),
+    ),
+  );
+}
+
 class _OrderCard extends StatelessWidget {
   final MapOrder order;
+  final int? pickupStep;
+  final int? dropStep;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback onOpen;
 
   const _OrderCard({
     required this.order,
+    required this.pickupStep,
+    required this.dropStep,
     required this.selected,
     required this.onTap,
     required this.onOpen,
@@ -613,6 +677,7 @@ class _OrderCard extends StatelessWidget {
             color: order.color,
             title: order.pickupTitle,
             address: order.pickupAddress,
+            step: pickupStep,
             done: order.pickedUp,
           ),
           const SizedBox(height: 6),
@@ -621,6 +686,7 @@ class _OrderCard extends StatelessWidget {
             color: order.color,
             title: order.dropTitle,
             address: order.dropAddress,
+            step: dropStep,
             outline: true,
           ),
           const Spacer(),
@@ -650,6 +716,9 @@ class _StopLine extends StatelessWidget {
   final bool outline;
   final bool done;
 
+  /// Position of this stop on the combined route.
+  final int? step;
+
   const _StopLine({
     required this.tag,
     required this.color,
@@ -657,31 +726,18 @@ class _StopLine extends StatelessWidget {
     required this.address,
     this.outline = false,
     this.done = false,
+    this.step,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final c = done ? AppColors.inkSubtle : color;
     return Row(
       children: [
-        Container(
-          width: 30,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          decoration: BoxDecoration(
-            color: outline ? Colors.white : c,
-            border: Border.all(color: c, width: 1.5),
-            borderRadius: BorderRadius.circular(7),
-          ),
-          child: Text(
-            tag,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              color: outline ? c : Colors.white,
-            ),
-          ),
+        _TagChip(
+          tag: tag,
+          color: done ? AppColors.inkSubtle : color,
+          outline: outline,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -710,6 +766,23 @@ class _StopLine extends StatelessWidget {
               Icons.check_circle_rounded,
               size: 16,
               color: AppColors.success600,
+            ),
+          )
+        else if (step != null)
+          Container(
+            margin: const EdgeInsets.only(left: 6, right: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: step == 1 ? color : AppColors.page,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              step == 1 ? 'Next' : 'Stop $step',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                color: step == 1 ? Colors.white : AppColors.inkMuted,
+              ),
             ),
           ),
       ],

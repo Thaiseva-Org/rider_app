@@ -19,7 +19,46 @@ void main() {
     expect(PickupClock.deadline(job), at.add(const Duration(minutes: 20)));
   });
 
-  test('no pickup timer before acknowledgement or after pickup', () {
+  test('restaurant ready time counts from assignment until pickup', () {
+    final ready = DateTime.now().add(const Duration(minutes: 15));
+    DateTime? at(String stage) => PickupClock.deadline(
+      _job({'stage': stage, 'estimatedReadyAt': ready.millisecondsSinceEpoch}),
+    );
+    for (final stage in ['assigned', 'accepted']) {
+      expect(
+        at(stage)?.millisecondsSinceEpoch,
+        ready.millisecondsSinceEpoch,
+        reason: stage,
+      );
+    }
+    expect(at('picked_up'), isNull);
+    expect(at('out_for_delivery'), isNull);
+  });
+
+  testWidgets('time added by the restaurant extends the countdown', (
+    tester,
+  ) async {
+    Future<void> pump(int minutes) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PickupCountdownPill(
+            job: _job({
+              'stage': 'assigned',
+              'estimatedReadyAt': DateTime.now()
+                  .add(Duration(minutes: minutes, seconds: 30))
+                  .millisecondsSinceEpoch,
+            }),
+          ),
+        ),
+      ),
+    );
+    await pump(5);
+    expect(find.textContaining('Pick up in 05:'), findsOneWidget);
+    await pump(15);
+    expect(find.textContaining('Pick up in 15:'), findsOneWidget);
+  });
+
+  test('no default timer before acknowledgement or after pickup', () {
     expect(PickupClock.deadline(_job({'stage': 'assigned'})), isNull);
     expect(
       PickupClock.deadline(

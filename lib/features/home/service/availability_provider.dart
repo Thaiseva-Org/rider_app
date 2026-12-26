@@ -9,7 +9,7 @@ import '../../auth/service/auth_provider.dart';
 import '../../food_delivery/service/food_jobs_provider.dart';
 import '../../transport/service/transport_provider.dart';
 
-enum RiderStatus { offline, available, busy }
+enum RiderStatus { offline, available }
 
 @immutable
 class AvailabilityState {
@@ -87,13 +87,9 @@ class AvailabilityNotifier extends Notifier<AvailabilityState> {
   void clearError() => state = AvailabilityState(available: state.available);
 }
 
-/// Available + an acknowledged job in progress = Busy.
-final riderStatusProvider = Provider<RiderStatus>((ref) {
-  final available = ref.watch(availabilityProvider.select((s) => s.available));
-  final activeFood = ref.watch(activeFoodJobsProvider).isNotEmpty;
-  final activeTrip = ref
-      .watch(activeTripsProvider)
-      .any((t) => !t.needsAcknowledge);
-  if (activeFood || activeTrip) return RiderStatus.busy;
-  return available ? RiderStatus.available : RiderStatus.offline;
-});
+/// Only what the rider's own toggle says: Available or Offline.
+final riderStatusProvider = Provider<RiderStatus>(
+  (ref) => ref.watch(availabilityProvider.select((s) => s.available))
+      ? RiderStatus.available
+      : RiderStatus.offline,
+);

@@ -224,6 +224,10 @@ class _FoodJobScreenState extends ConsumerState<FoodJobScreen> {
             ),
             gap,
           ],
+          if (PickupClock.deadline(job) != null) ...[
+            PickupCountdownBanner(job: job),
+            gap,
+          ],
           PickupSection(job: job),
           gap,
           CustomerSection(job: job),
@@ -330,6 +334,8 @@ class _FoodJobScreenState extends ConsumerState<FoodJobScreen> {
         label: 'Acknowledge delivery',
         disabledLabel: !job.proofAttached
             ? 'Upload delivery photo first'
+            : job.thaiQrCashFallback
+            ? 'ThaiQR not verified — collect cash first'
             : 'Record cash collection first',
         enabled: job.canComplete && ui.busy == null,
         icon: Icons.task_alt_rounded,
@@ -365,16 +371,26 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              StatusPill(badge.label, tone: badge.tone, icon: badge.icon),
-              const SizedBox(width: 8),
-              PaymentPill(job: job),
-              const Spacer(),
-              if (job.cod)
+              // Pills wrap to a second line on narrow screens.
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    StatusPill(badge.label, tone: badge.tone, icon: badge.icon),
+                    PaymentPill(job: job),
+                  ],
+                ),
+              ),
+              if (job.cashDue) ...[
+                const SizedBox(width: 8),
                 Text(
                   Formatters.amount(job.amount),
                   style: theme.textTheme.titleMedium,
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 18),

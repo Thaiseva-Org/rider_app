@@ -29,4 +29,43 @@ void main() {
     expect(legacy.awaitingPayment, isFalse);
     expect(legacy.paymentBadge.label, 'Prepaid');
   });
+
+  group('ThaiQR not verified by admin', () {
+    Map<String, dynamic> outForDelivery(Map<String, dynamic> extra) => {
+      'stage': 'out_for_delivery',
+      'proofPath': 'foodRiderFiles/r/o/photo.jpg',
+      'paymentMethod': 'thaiqr',
+      'amount': 250,
+      ...extra,
+    };
+
+    test('needs cash before delivery can be acknowledged', () {
+      final job = _job(outForDelivery({'paid': false}));
+      expect(job.cashDue, isTrue);
+      expect(job.thaiQrCashFallback, isTrue);
+      expect(job.canComplete, isFalse);
+    });
+
+    test('can be acknowledged once cash is recorded', () {
+      final job = _job(
+        outForDelivery({
+          'paid': false,
+          'codCollection': {'amount': 250, 'settled': false},
+        }),
+      );
+      expect(job.canComplete, isTrue);
+      expect(job.paymentBadge.label, 'ThaiQR · Cash collected');
+    });
+
+    test('verified ThaiQR needs no cash', () {
+      final job = _job(outForDelivery({'paid': true}));
+      expect(job.cashDue, isFalse);
+      expect(job.canComplete, isTrue);
+    });
+
+    test('server cashDue flag wins over the local rule', () {
+      final job = _job(outForDelivery({'paid': false, 'cashDue': false}));
+      expect(job.cashDue, isFalse);
+    });
+  });
 }

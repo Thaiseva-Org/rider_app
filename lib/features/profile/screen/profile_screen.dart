@@ -80,12 +80,10 @@ class ProfileScreen extends ConsumerWidget {
                       StatusPill(
                         switch (status) {
                           RiderStatus.available => 'Available',
-                          RiderStatus.busy => 'Busy',
                           RiderStatus.offline => 'Offline',
                         },
                         tone: switch (status) {
                           RiderStatus.available => Tone.green,
-                          RiderStatus.busy => Tone.orange,
                           RiderStatus.offline => Tone.grey,
                         },
                         dot: true,

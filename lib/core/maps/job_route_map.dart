@@ -347,6 +347,20 @@ class _JobRouteMapState extends ConsumerState<JobRouteMap> {
     ),
   );
 
+  /// Hands the job to Google Maps: through the pickup to the drop-off
+  /// before pickup, straight to the drop-off after it.
+  void _openInGoogleMaps() {
+    ({double lat, double lng})? point(LatLng? p) =>
+        p == null ? null : (lat: p.latitude, lng: p.longitude);
+    unawaited(
+      Launchers.route(
+        context,
+        pickup: _toPickup ? point(widget.pickup) : null,
+        drop: point(widget.drop) ?? (_toPickup ? null : point(widget.pickup)),
+      ),
+    );
+  }
+
   // ─── Map layers ─────────────────────────────────────────────
 
   Polyline _line(String id, RouteLeg leg, Color color, int z) => Polyline(
@@ -488,11 +502,31 @@ class _JobRouteMapState extends ConsumerState<JobRouteMap> {
             },
     );
 
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        legend,
+        if (hasPoints) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _openInGoogleMaps,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
+            icon: const Icon(Icons.map_rounded, size: 20),
+            label: Text(
+              _toPickup && widget.pickup != null && widget.drop != null
+                  ? 'Open pickup & drop-off in Google Maps'
+                  : 'Open in Google Maps',
+            ),
+          ),
+        ],
+      ],
+    );
+
     if (widget.fullScreen) {
       return Column(
         children: [
           Expanded(child: map),
-          Padding(padding: const EdgeInsets.all(14), child: legend),
+          Padding(padding: const EdgeInsets.all(14), child: details),
         ],
       );
     }
@@ -506,7 +540,7 @@ class _JobRouteMapState extends ConsumerState<JobRouteMap> {
             SizedBox(height: hasPoints ? 240 : 120, child: map),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-              child: legend,
+              child: details,
             ),
           ],
         ),

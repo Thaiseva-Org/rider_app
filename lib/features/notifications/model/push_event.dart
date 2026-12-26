@@ -41,8 +41,11 @@ class PushEvent {
   String get dedupKey =>
       eventId ?? '$type:${orderId ?? bookingId ?? ''}:${messageId ?? ''}';
 
+  /// Also `rider_prep_time`: the restaurant changed when the food is ready.
   bool get isFoodAssignment =>
-      type == 'rider_assignment' || type == 'rider_assignment_changed';
+      type == 'rider_assignment' ||
+      type == 'rider_assignment_changed' ||
+      type == 'rider_prep_time';
   bool get isFoodChat => type == 'rider_chat';
   bool get isTripAssignment =>
       type == 'transport_assignment' || type == 'transport_assignment_changed';

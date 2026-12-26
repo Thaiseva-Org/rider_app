@@ -71,7 +71,12 @@ class AuthNotifier extends Notifier<AuthState> {
     session: s,
   );
 
+  /// The first auth event of this app launch carries the persisted login.
+  bool _launchChecked = false;
+
   Future<void> _onUser(User? user) async {
+    final launchEvent = !_launchChecked;
+    _launchChecked = true;
     if (user == null) {
       // Keep a sign-in error visible (failed access check signs out too).
       state = AuthState(status: AuthStatus.signedOut, error: state.error);
@@ -79,6 +84,11 @@ class AuthNotifier extends Notifier<AuthState> {
     }
     // signIn() resolves this user itself.
     if (_signingIn) return;
+    // "Remember me" was off: don't restore the previous login on a cold start.
+    if (launchEvent && !await _service.rememberMe()) {
+      await signOut();
+      return;
+    }
     if (state.session?.uid == user.uid && state.status != AuthStatus.loading) {
       return;
     }
@@ -117,7 +127,11 @@ class AuthNotifier extends Notifier<AuthState> {
 
   Timer? _retry;
 
-  Future<bool> signIn(String email, String password) async {
+  Future<bool> signIn(
+    String email,
+    String password, {
+    bool remember = true,
+  }) async {
     if (email.trim().isEmpty || password.isEmpty) {
       state = state.copyWith(error: () => 'Enter your email and password.');
       return false;
@@ -128,6 +142,7 @@ class AuthNotifier extends Notifier<AuthState> {
       final user = await _service.signIn(email, password);
       // Fresh token: claims are set by admin provisioning.
       final session = await _service.loadSession(user, forceRefresh: true);
+      await _service.saveRememberMe(remember: remember, email: email);
       state = _resolved(session);
       return true;
     } catch (e) {

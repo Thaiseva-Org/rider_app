@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/launchers.dart';
 import '../../../core/utils/photo_picker.dart';
+import '../../../core/utils/remote_image.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/feedback_views.dart';
 import '../../../core/widgets/status_pill.dart';
@@ -250,7 +251,7 @@ class PaymentSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final ui = ref.watch(deliveryControllerProvider(job.id));
 
-    if (job.awaitingPayment) {
+    if (job.awaitingPayment && !job.cashDue) {
       final method = job.isThaiQr ? 'ThaiQR' : 'Online payment';
       return AppCard(
         color: AppColors.danger50,
@@ -286,7 +287,7 @@ class PaymentSection extends ConsumerWidget {
       );
     }
 
-    if (!job.cod) {
+    if (!job.cashDue) {
       final paidBy = switch (job.paymentMethod) {
         'thaiqr' => 'Paid by ThaiQR',
         'card' => 'Paid by card',
@@ -325,6 +326,7 @@ class PaymentSection extends ConsumerWidget {
     }
 
     final collected = job.codCollection;
+    final qrFallback = job.thaiQrCashFallback;
     return AppCard(
       color: collected == null ? AppColors.orange50 : AppColors.success50,
       border: BorderSide(
@@ -333,6 +335,41 @@ class PaymentSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (qrFallback && collected == null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.danger50,
+                border: Border.all(color: AppColors.danger100),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.qr_code_2_rounded,
+                    color: AppColors.danger700,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'ThaiQR payment is not verified by operations yet. '
+                      'Collect the amount in cash and record it to complete '
+                      'the delivery, or wait until operations verify the '
+                      'payment.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.danger700,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               IconTile(
@@ -345,7 +382,11 @@ class PaymentSection extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      collected == null ? 'Cash to collect' : 'Cash collected',
+                      collected == null
+                          ? (qrFallback
+                                ? 'Cash to collect (ThaiQR unverified)'
+                                : 'Cash to collect')
+                          : 'Cash collected',
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -404,7 +445,7 @@ class PaymentSection extends ConsumerWidget {
                     : const Icon(Icons.price_check_rounded),
                 label: Text(
                   allowCollect
-                      ? 'Payment received'
+                      ? (qrFallback ? 'Cash received' : 'Payment received')
                       : 'Collect after Out for Delivery',
                 ),
               ),
@@ -705,8 +746,8 @@ class _ProofImageState extends ConsumerState<ProofImage> {
       if (!snap.hasData) {
         return const ColoredBox(color: AppColors.navy50, child: LoadingView());
       }
-      return Image.network(
-        snap.data!,
+      return Image(
+        image: remoteImageProvider(snap.data!),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) =>
             _Placeholder(onRetry: () => setState(() => _url = _load())),

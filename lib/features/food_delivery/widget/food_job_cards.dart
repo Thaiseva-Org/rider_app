@@ -120,6 +120,10 @@ class FoodAssignmentCard extends ConsumerWidget {
                     PaymentPill(job: job),
                   ],
                 ),
+                if (PickupClock.deadline(job) != null) ...[
+                  const SizedBox(height: 10),
+                  PickupCountdownPill(job: job),
+                ],
                 const SizedBox(height: 12),
                 _RouteLine(
                   from: job.restaurant,
@@ -208,8 +212,10 @@ class CurrentDeliveryCard extends StatelessWidget {
           : 'Head to the restaurant · food is being prepared',
     FoodStage.pickedUp => 'Start the delivery when you leave',
     FoodStage.outForDelivery =>
-      job.cod && !job.codCollected
-          ? 'Collect ${Formatters.amount(job.amount)} and upload proof'
+      job.cashDue && !job.codCollected
+          ? (job.thaiQrCashFallback
+                ? 'ThaiQR not verified — collect ${Formatters.amount(job.amount)} cash'
+                : 'Collect ${Formatters.amount(job.amount)} and upload proof')
           : (job.proofAttached
                 ? 'Review and acknowledge delivery'
                 : 'Upload delivery photo'),

@@ -20,6 +20,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
+  bool _remember = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemembered();
+  }
+
+  Future<void> _loadRemembered() async {
+    final service = ref.read(authServiceProvider);
+    final remember = await service.rememberMe();
+    final email = await service.savedEmail();
+    if (!mounted) return;
+    setState(() {
+      _remember = remember;
+      if (remember && email != null && _email.text.isEmpty) {
+        _email.text = email;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -30,7 +50,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    await ref.read(authProvider.notifier).signIn(_email.text, _password.text);
+    await ref
+        .read(authProvider.notifier)
+        .signIn(_email.text, _password.text, remember: _remember);
   }
 
   Future<void> _forgot() async {
@@ -150,14 +172,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                           ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: _forgot,
-                              child: const Text('Forgot password?'),
-                            ),
+                          const SizedBox(height: 8),
+                          // Side by side when they fit; on very narrow
+                          // screens the link moves to its own line.
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _RememberMe(
+                                value: _remember,
+                                onChanged: (v) => setState(() => _remember = v),
+                              ),
+                              TextButton(
+                                onPressed: _forgot,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  minimumSize: const Size(0, 36),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  textStyle: theme.textTheme.labelLarge
+                                      ?.copyWith(fontSize: 13),
+                                ),
+                                child: const Text('Forgot password?'),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 12),
                           FilledButton(
                             onPressed: auth.submitting ? null : _submit,
                             child: auth.submitting
@@ -199,6 +241,62 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Checkbox + label as one tap target, its box lined up with the fields.
+class _RememberMe extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  const _RememberMe({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      checked: value,
+      label: 'Remember me',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 8, 6, 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 20,
+                child: Checkbox(
+                  value: value,
+                  onChanged: (v) => onChanged(v ?? false),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  activeColor: AppColors.navy700,
+                  side: const BorderSide(
+                    color: AppColors.inkSubtle,
+                    width: 1.5,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Remember me',
+                maxLines: 1,
+                softWrap: false,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

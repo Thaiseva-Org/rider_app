@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../food_delivery/service/delivery_controller.dart';
+import '../../food_delivery/widget/pickup_countdown.dart';
 import '../../transport/service/transport_provider.dart';
 import '../service/new_order_alerts_provider.dart';
 import '../service/order_alarm.dart';
@@ -224,6 +225,14 @@ class _DialogBody extends StatelessWidget {
           tone: food.paymentBadge.tone,
           icon: food.paymentBadge.icon,
         ),
+        if (food.foodReady)
+          const StatusPill(
+            'Food ready',
+            tone: Tone.green,
+            icon: Icons.check_circle_rounded,
+          )
+        else
+          PickupCountdownPill(job: food),
         if (food.items.isNotEmpty)
           StatusPill(
             '${food.items.fold<int>(0, (n, i) => n + i.quantity)} items',

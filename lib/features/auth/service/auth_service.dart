@@ -30,6 +30,8 @@ class AuthService {
   static const lockout = Duration(minutes: 5);
   static const _attemptsKey = 'thaiseva.rider.login.attempts';
   static const _windowKey = 'thaiseva.rider.login.windowStart';
+  static const _rememberKey = 'thaiseva.rider.login.remember';
+  static const _savedEmailKey = 'thaiseva.rider.login.email';
 
   Stream<User?> authChanges() => _auth.authStateChanges();
   User? get currentUser => _auth.currentUser;
@@ -115,6 +117,27 @@ class AuthService {
         await _recordFailure();
       }
       throw ApiException(_messageFor(e), code: e.code);
+    }
+  }
+
+  /// "Remember me": on (default) keeps the login across app restarts and
+  /// pre-fills the email; off signs the rider out on the next cold start.
+  Future<bool> rememberMe() async =>
+      (await SharedPreferences.getInstance()).getBool(_rememberKey) ?? true;
+
+  Future<String?> savedEmail() async =>
+      (await SharedPreferences.getInstance()).getString(_savedEmailKey);
+
+  Future<void> saveRememberMe({
+    required bool remember,
+    required String email,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_rememberKey, remember);
+    if (remember) {
+      await prefs.setString(_savedEmailKey, email.trim());
+    } else {
+      await prefs.remove(_savedEmailKey);
     }
   }
 

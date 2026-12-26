@@ -26,6 +26,9 @@ void main() {
     'customer': 'Khun Dao',
     'amount': 250,
     'cod': true,
+    'estimatedReadyAt': DateTime.now()
+        .add(const Duration(minutes: 14, seconds: 30))
+        .millisecondsSinceEpoch,
   });
 
   testWidgets('new order pop-up shows details and closes with ✕', (
@@ -73,6 +76,7 @@ void main() {
 
     expect(find.text('NEW FOOD ORDER'), findsOneWidget);
     expect(find.text('Baan Somtum'), findsOneWidget);
+    expect(find.textContaining('Pick up in 14:'), findsOneWidget);
     expect(find.text('Acknowledge'), findsOneWidget);
     expect(find.byTooltip('Close'), findsOneWidget);
 

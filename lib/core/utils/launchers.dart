@@ -48,6 +48,42 @@ class Launchers {
     }
   }
 
+  /// Opens the whole job in Google Maps: directions from the rider's
+  /// current position, through [pickup] (when given) to [drop].
+  static Future<void> route(
+    BuildContext context, {
+    ({double lat, double lng})? pickup,
+    ({double lat, double lng})? drop,
+  }) => routeThrough(context, [?pickup, ?drop]);
+
+  /// Google Maps app limit for stops between origin and destination.
+  static const maxWaypoints = 9;
+
+  /// Directions from the rider's current position through [stops] in
+  /// order; the last stop is the destination.
+  static Future<void> routeThrough(
+    BuildContext context,
+    List<({double lat, double lng})> stops,
+  ) async {
+    String fmt(({double lat, double lng}) p) => '${p.lat},${p.lng}';
+    if (stops.isEmpty) {
+      showAppSnack(context, 'No location available for this job.', error: true);
+      return;
+    }
+    final trip = stops.take(maxWaypoints + 1).toList();
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': fmt(trip.last),
+      if (trip.length > 1)
+        'waypoints': trip.sublist(0, trip.length - 1).map(fmt).join('|'),
+      'travelmode': 'driving',
+    });
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) {
+      showAppSnack(context, 'Could not open Google Maps.', error: true);
+    }
+  }
+
   static Future<void> email(String to, {String subject = ''}) => launchUrl(
     Uri(
       scheme: 'mailto',

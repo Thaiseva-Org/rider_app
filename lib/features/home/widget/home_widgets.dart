@@ -10,7 +10,7 @@ import '../../../core/widgets/feedback_views.dart';
 import '../service/availability_provider.dart';
 import '../service/sync_provider.dart';
 
-/// Big availability card: Available / Busy / Offline with the toggle.
+/// Big availability card: Available / Offline with the toggle.
 class AvailabilityCard extends ConsumerWidget {
   const AvailabilityCard({super.key});
 
@@ -31,12 +31,6 @@ class AvailabilityCard extends ConsumerWidget {
         'You\'re available',
         'Ready to receive new assignments',
         Icons.wifi_tethering_rounded,
-      ),
-      RiderStatus.busy => (
-        AppColors.busyGradient,
-        'Busy on a job',
-        'Finish your current job to get the next one',
-        Icons.delivery_dining_rounded,
       ),
       RiderStatus.offline => (
         const LinearGradient(colors: [Color(0xFF334155), Color(0xFF475569)]),

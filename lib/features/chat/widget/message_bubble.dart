@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/remote_image.dart';
 import '../../../core/widgets/feedback_views.dart';
 import '../model/chat_message.dart';
 import '../service/chat_provider.dart';
@@ -342,8 +343,8 @@ class _ImageAttachment extends ConsumerWidget {
         );
       }
       return frame(
-        Image.network(
-          m.imageUrl!,
+        Image(
+          image: remoteImageProvider(m.imageUrl!),
           fit: BoxFit.cover,
           loadingBuilder: (_, child, progress) => progress == null
               ? child
@@ -362,7 +363,8 @@ class _ImageAttachment extends ConsumerWidget {
         ),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => PhotoViewerScreen(image: NetworkImage(m.imageUrl!)),
+            builder: (_) =>
+                PhotoViewerScreen(image: remoteImageProvider(m.imageUrl!)),
           ),
         ),
       );

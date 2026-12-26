@@ -24,10 +24,7 @@ class _CountdownState extends State<_Countdown> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => setState(() {}),
-    );
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
   }
 
   @override
@@ -120,9 +117,10 @@ class PickupCountdownBanner extends StatelessWidget {
       builder: (context, left) {
         final look = _look(left);
         final late = left.isNegative;
-        final fraction = late
-            ? 1.0
-            : 1 - left.inSeconds / AppConfig.pickupWindow.inSeconds;
+        final window = PickupClock.window(job);
+        final kitchen = PickupClock.fromKitchen(job);
+        final readyBy = TimeOfDay.fromDateTime(deadline).format(context);
+        final fraction = late ? 1.0 : 1 - left.inSeconds / window.inSeconds;
         return Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           decoration: BoxDecoration(
@@ -138,7 +136,9 @@ class PickupCountdownBanner extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      late ? 'Pickup time is over' : 'Time left to pick up',
+                      late
+                          ? (kitchen ? 'Food should be ready' : 'Pickup time is over')
+                          : (kitchen ? 'Food ready in' : 'Time left to pick up'),
                       style: theme.textTheme.titleSmall?.copyWith(
                         color: look.tone.foreground,
                         fontWeight: FontWeight.w800,
@@ -167,9 +167,13 @@ class PickupCountdownBanner extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                late
-                    ? 'You are past the ${AppConfig.pickupWindow.inMinutes}-minute pickup window. Collect the order as soon as possible.'
-                    : 'Collect the order within ${AppConfig.pickupWindow.inMinutes} minutes of acknowledging it.',
+                kitchen
+                    ? (late
+                          ? 'The restaurant planned to finish by $readyBy. Collect the order as soon as it is handed over.'
+                          : 'The restaurant needs ${window.inMinutes} min. Reach the restaurant by $readyBy.')
+                    : (late
+                          ? 'You are past the ${AppConfig.pickupWindow.inMinutes}-minute pickup window. Collect the order as soon as possible.'
+                          : 'Collect the order within ${AppConfig.pickupWindow.inMinutes} minutes of acknowledging it.'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: look.tone.foreground,
                 ),
